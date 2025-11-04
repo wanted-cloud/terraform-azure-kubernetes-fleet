@@ -1,7 +1,7 @@
 <!-- BEGIN_TF_DOCS -->
-# wanted-cloud/terraform-module-template
+# wanted-cloud/terraform-azure-kubernetes-fleet
 
-This repository represents a template for a Terraform building block module as we think it should be done, so it's for sure opinionated but in our eyes simple and powerful. Feel free to use or contribute.
+Terraform building block module managing Azure Kubernetes Service Fleet Manager and its resources.
 
 ## Table of contents
 
@@ -15,19 +15,61 @@ This repository represents a template for a Terraform building block module as w
 
 ## Requirements
 
-No requirements.
+The following requirements are needed by this module:
+
+- <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) (>= 1.9)
+
+- <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) (>=4.20.0)
 
 ## Providers
 
-No providers.
+The following providers are used by this module:
+
+- <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) (>=4.20.0)
 
 ## Required Inputs
 
-No required inputs.
+The following input variables are required:
+
+### <a name="input_name"></a> [name](#input\_name)
+
+Description: Name of the Azure virtual machine resource.
+
+Type: `string`
+
+### <a name="input_resource_group_name"></a> [resource\_group\_name](#input\_resource\_group\_name)
+
+Description: Name of the resource group in which the Azure virtual machine will be created.
+
+Type: `string`
 
 ## Optional Inputs
 
 The following input variables are optional (have default values):
+
+### <a name="input_location"></a> [location](#input\_location)
+
+Description: Location of the resource group in which the Azure virtual machine will be created, if not set it will be the same as the resource group.
+
+Type: `string`
+
+Default: `""`
+
+### <a name="input_members"></a> [members](#input\_members)
+
+Description: List of Kubernetes Cluster IDs to be added as members to the Fleet Manager.
+
+Type:
+
+```hcl
+list(obeject({
+    name                  = string
+    kubernetes_cluster_id = string
+    group                 = optional(string)
+  }))
+```
+
+Default: `[]`
 
 ### <a name="input_metadata"></a> [metadata](#input\_metadata)
 
@@ -55,13 +97,33 @@ object({
 
 Default: `{}`
 
+### <a name="input_tags"></a> [tags](#input\_tags)
+
+Description: Tags to be applied to the Azure virtual machine.
+
+Type: `map(string)`
+
+Default: `{}`
+
 ## Outputs
 
-No outputs.
+The following outputs are exported:
+
+### <a name="output_kubernetes_fleet_manager"></a> [kubernetes\_fleet\_manager](#output\_kubernetes\_fleet\_manager)
+
+Description: The Kubernetes Fleet Manager resource.
+
+### <a name="output_kubernetes_fleet_members"></a> [kubernetes\_fleet\_members](#output\_kubernetes\_fleet\_members)
+
+Description: The Kubernetes Fleet Members resources.
 
 ## Resources
 
-No resources.
+The following resources are used by this module:
+
+- [azurerm_kubernetes_fleet_manager.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/kubernetes_fleet_manager) (resource)
+- [azurerm_kubernetes_fleet_member.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/kubernetes_fleet_member) (resource)
+- [azurerm_resource_group.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/data-sources/resource_group) (data source)
 
 ## Usage
 
