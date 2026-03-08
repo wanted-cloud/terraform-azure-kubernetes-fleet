@@ -25,7 +25,7 @@ The following requirements are needed by this module:
 
 The following providers are used by this module:
 
-- <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) (>=4.20.0)
+- <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) (4.63.0)
 
 ## Required Inputs
 
@@ -33,13 +33,13 @@ The following input variables are required:
 
 ### <a name="input_name"></a> [name](#input\_name)
 
-Description: Name of the Azure virtual machine resource.
+Description: Name of the Azure Kubernetes Fleet Manager resource.
 
 Type: `string`
 
 ### <a name="input_resource_group_name"></a> [resource\_group\_name](#input\_resource\_group\_name)
 
-Description: Name of the resource group in which the Azure virtual machine will be created.
+Description: Name of the resource group in which the Azure Kubernetes Fleet Manager will be created.
 
 Type: `string`
 
@@ -49,7 +49,7 @@ The following input variables are optional (have default values):
 
 ### <a name="input_location"></a> [location](#input\_location)
 
-Description: Location of the resource group in which the Azure virtual machine will be created, if not set it will be the same as the resource group.
+Description: Location of the resource group in which the Azure Kubernetes Fleet Manager will be created, if not set it will be the same as the resource group.
 
 Type: `string`
 
@@ -62,7 +62,7 @@ Description: List of Kubernetes Cluster IDs to be added as members to the Fleet 
 Type:
 
 ```hcl
-list(obeject({
+list(object({
     name                  = string
     kubernetes_cluster_id = string
     group                 = optional(string)
@@ -99,11 +99,63 @@ Default: `{}`
 
 ### <a name="input_tags"></a> [tags](#input\_tags)
 
-Description: Tags to be applied to the Azure virtual machine.
+Description: Tags to be applied to the Azure Kubernetes Fleet Manager.
 
 Type: `map(string)`
 
 Default: `{}`
+
+### <a name="input_update_runs"></a> [update\_runs](#input\_update\_runs)
+
+Description: List of update runs to be created for the Fleet Manager.
+
+Type:
+
+```hcl
+list(object({
+    name = string
+    managed_cluster_update = object({
+      upgrade = object({
+        type               = string
+        kubernetes_version = optional(string)
+      })
+      node_image_selection = optional(object({
+        type = string
+      }))
+    })
+    fleet_update_strategy_id = optional(string)
+    stage = optional(list(object({
+      name = string
+      group = list(object({
+        name = string
+      }))
+      after_stage_wait_in_seconds = optional(number)
+    })))
+  }))
+```
+
+Default: `[]`
+
+### <a name="input_update_strategies"></a> [update\_strategies](#input\_update\_strategies)
+
+Description: List of update strategies to be created for the Fleet Manager.
+
+Type:
+
+```hcl
+list(object({
+    name = string
+    stage = list(object({
+      name = string
+      group = list(object({
+        name = string
+      }))
+      after_stage_wait_in_seconds = optional(number)
+    }))
+  }))
+```
+
+Default: `[]`
 
 ## Outputs
 
@@ -117,12 +169,22 @@ Description: The Kubernetes Fleet Manager resource.
 
 Description: The Kubernetes Fleet Members resources.
 
+### <a name="output_kubernetes_fleet_update_runs"></a> [kubernetes\_fleet\_update\_runs](#output\_kubernetes\_fleet\_update\_runs)
+
+Description: The Kubernetes Fleet Update Run resources.
+
+### <a name="output_kubernetes_fleet_update_strategies"></a> [kubernetes\_fleet\_update\_strategies](#output\_kubernetes\_fleet\_update\_strategies)
+
+Description: The Kubernetes Fleet Update Strategy resources.
+
 ## Resources
 
 The following resources are used by this module:
 
 - [azurerm_kubernetes_fleet_manager.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/kubernetes_fleet_manager) (resource)
 - [azurerm_kubernetes_fleet_member.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/kubernetes_fleet_member) (resource)
+- [azurerm_kubernetes_fleet_update_run.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/kubernetes_fleet_update_run) (resource)
+- [azurerm_kubernetes_fleet_update_strategy.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/kubernetes_fleet_update_strategy) (resource)
 - [azurerm_resource_group.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/data-sources/resource_group) (data source)
 
 ## Usage
@@ -143,8 +205,67 @@ module "example" {
 The minimal usage for the module is as follows:
 
 ```hcl
-module "template" {
-    source = "../.."
+module "kubernetes_fleet" {
+  source = "../.."
+
+  name                = "example-fleet"
+  resource_group_name = "example-rg"
+
+  members = [
+    {
+      name                  = "member-one"
+      kubernetes_cluster_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example-rg/providers/Microsoft.ContainerService/managedClusters/cluster-one"
+      group                 = "production"
+    },
+    {
+      name                  = "member-two"
+      kubernetes_cluster_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example-rg/providers/Microsoft.ContainerService/managedClusters/cluster-two"
+      group                 = "production"
+    }
+  ]
+
+  update_strategies = [
+    {
+      name = "rolling-strategy"
+      stage = [
+        {
+          name                        = "stage-one"
+          after_stage_wait_in_seconds = 600
+          group = [
+            { name = "production" }
+          ]
+        }
+      ]
+    }
+  ]
+
+  update_runs = [
+    {
+      name = "upgrade-run"
+      managed_cluster_update = {
+        upgrade = {
+          type               = "Full"
+          kubernetes_version = "1.30"
+        }
+        node_image_selection = {
+          type = "Latest"
+        }
+      }
+      stage = [
+        {
+          name                        = "stage-one"
+          after_stage_wait_in_seconds = 600
+          group = [
+            { name = "production" }
+          ]
+        }
+      ]
+    }
+  ]
+
+  tags = {
+    Environment = "example"
+  }
 }
 ```
 ## Contributing
